@@ -17,6 +17,7 @@
                             "sbcl-hunchentoot"
                             "sbcl-spinneret"
                             "sbcl-cxml"
+                            "sbcl-slynk"
                             "sbcl-alexandria"
                             "sbcl-serapeum"
                             "sbcl-cl-str"

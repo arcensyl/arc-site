@@ -36,27 +36,32 @@ This should be the public URL that is exposed to the internet.")
 Technically, this is just a Hunchentoot acceptor.")
 
 (defun start-server ()
-  "Initialize and start the web server.
-The server will accept connections through `*web-port*'.
+  "Initialize and start the web and Slynk servers.
+The web server will listen on `*web-port*', and the Slynk server on `*slynk-port*'.
 
-This returns T if the server starts without any issues."
+This returns T if both servers start without any issues."
   (if *server*
-      (error "Web server is already running")
+      (error "Server is already running")
       (progn
         (setf *server* (make-instance 'ht:easy-acceptor :port *web-port*))
-        (ht:start *server*)))
+        (ht:start *server*)
+
+        (slynk:create-server :port *slynk-port* :dont-close t)))
   t)
 
 (defun stop-server ()
-  "Stop the web server.
+  "Stop the web and Slynk servers.
 
-This returns T if the server stops without any issues."
+This returns T if the server stops without any issues.
+If the server were already stopped, nil is returned instead."
   (if *server*
       (progn
         (ht:stop *server*)
-        (setf *server* nil))
-      (error "Web server is already stopped"))
-  t)
+        (setf *server* nil)
+
+        (slynk:stop-server *slynk-port*)
+        t)
+      (warn "Server is already stopped")))
 
 (defun find-site-path (path)
   "Given a relative PATH, return the absolute path under `*site-root*'.

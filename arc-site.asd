@@ -25,6 +25,7 @@
   :depends-on (hunchentoot
                spinneret
                cxml
+               slynk
                alexandria
                serapeum
                str
