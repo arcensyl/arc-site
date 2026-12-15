@@ -35,11 +35,17 @@ This bar is automatically placed at the top of all pages."
                         (:li :class "navbar-item"
                              (:a :href "/links" "Links")))))))
 
-(defun render-page (title page &key stylesheet)
+(defun render-page (title page &key stylesheet icon)
   "Given a PAGE and its TITLE, build a full HTML document to send to clients.
 PAGE should itself be an HTML string, typically one returned by `read-page'.
 
-If STYLESHEET is non-nil, clients are told to use that CSS file for styling."
+There are several optional parameters to change the rendered page:
+
+  STYLESHEET - URL of the CSS file to use for styling the page
+    Default: /assets/style.css
+
+  ICON - URL of the icon to display
+    Default: /assets/favicon.ico"
   (sp:with-html-string
     (:doctype)
     (:html :lang "en"
@@ -47,7 +53,8 @@ If STYLESHEET is non-nil, clients are told to use that CSS file for styling."
             (:meta :charset "utf-8")
             (:meta :name "viewport" :content "width=device-width, initial-scale=1")
             (:title title)
-            (:link :rel "stylesheet" :href (or stylesheet "/assets/style.css")))
+            (:link :rel "stylesheet" :href (or stylesheet "/assets/style.css"))
+            (:link :rel "icon" :type "image/x-icon" :href (or icon "/assets/favicon.ico")))
            (:raw (render-navbar))
            (:body
             (:main
