@@ -27,8 +27,9 @@
   (asdf:system-source-directory :arc-site)
   "The directory containing this website's files.")
 
-(defvar *site-url* "http://127.0.0.1"
-  "The URL of this website, without a trailing slash.")
+(defvar *site-url* "http://127.0.0.1:1832"
+  "The URL of this website, without a trailing slash.
+This should be the public URL that is exposed to the internet.")
 
 (defvar *server* nil
   "The web server itself.
