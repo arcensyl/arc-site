@@ -1,0 +1,107 @@
+#+TITLE: arc-site :: Arcensyl's Web Server
+
+* About
+#+BEGIN_QUOTE
+This project is highly specialized to my needs, and it may not be easily adaptable to
+other contexts. It is provided in the hope that it may be valuable as a reference or in
+some other capacity beyond direct use by an end-user.
+#+END_QUOTE
+
+This is the web server that powers my personal website and blog. It is built in Common
+Lisp, making use of the excellent [[https://edicl.github.io/hunchentoot][Hunchentoot]] library. It is intended to be tightly
+integrated with Common Lisp's interactive development workflow; it is controlled and
+configured directly in the REPL.
+
+** Features
+- Provides a simple web server suitable for small sites
+  
+- Provides a Slynk server for remote control and development
+
+- Ability to index and serve an arbitrary number of blog posts
+
+  - Blog posts are just HTML files, with additional metadata as a Lisp expression
+
+  - An RSS feed is automatically generated based on the available posts
+
+* Installation
+Currently, this project is only available directly from source. To get started, you just
+need to clone this repository and put it somewhere on your system.
+
+#+BEGIN_SRC sh
+  git clone https://github.com/arcensyl/arc-site
+#+END_SRC
+
+To run this project, you will need to have [[https://www.sbcl.org][Steel Bank Common Lisp (SBCL)]] installed on your
+system. Currently, no other Common Lisp implementations are supported. This project also
+has several additional dependencies, which you must acquire yourself. This is easiest with
+[[https://guix.gnu.org][GNU Guix]], as I have already provided a [[file:guix.scm][package manifest]] containing everything required. On
+a system with the Guix package manager, you can create a temporary shell environment using
+that manifest file.
+
+#+BEGIN_SRC sh
+  # Ensure you are in the project's directory
+  cd arc-site
+
+  guix shell -m guix.scm
+#+END_SRC
+
+On other systems, you will need to take a more manual approach. You can look at the
+project's [[file:arc-site.asd][ASD file]] to get an idea of everything you'll need beyond SBCL.
+
+* Usage
+From this point onward, getting the server running should hopefully be fairly
+straightforward. You can use my [[file:devel.lisp][development script]] to load my project, switch to its
+package, and start the server. The code below shows the general process within a Common
+Lisp REPL. Note that your REPL needs to be started in the project's directory, and not the
+directory for your site. 
+
+#+BEGIN_SRC common-lisp
+  ;; Register and load the ASDF system for my project
+  (load "devel.lisp")
+
+  ;; Switch to the project's package
+  (in-package #:arc-site)
+
+  ;; OPTIONAL: Change the site's directory and URL
+  (setf *site-root* #p"/path/to/site")
+  (setf *site-url* "https://example.com")
+
+  ;; Index all blog posts
+  (index-blog-posts)
+
+  ;; Start the web and Slynk servers
+  (start-server)
+#+END_SRC
+
+After running that code, everything should be up and running. The web server will be
+listening on port 1832 by default, and the Slynk server will listen on port 1833. To stop
+both, you just need to call the dedicated stop function.
+
+#+BEGIN_SRC common-lisp
+  (stop-server)
+#+END_SRC
+
+* Security
+Due to certain design choices and current limitations, it is crucial to ensure proper
+security measures are in place when this server is deployed. As it currently does not
+directly support HTTPS, the web server should be placed behind a proxy such as [[https://nginx.org][NGINX]]. As
+the Slynk server allows for arbitrary code execution as a core feature, access to it should
+be highly restricted. It should not be exposed to the open internet at all. Instead,
+consider using an SSH tunnel to connect to its local port, which defaults to 1833.
+
+* Contributing
+Contributions are welcome, and they would be greatly appreciated. Feel free to open issues
+if you have them, or even open pull requests if you'd like. I cannot promise that I will
+act on them, but I will try my best to maintain this project and respond to any concerns.
+
+** AI Policy
+If you use generative AI for a contribution, be transparent about it. I will still
+consider contributions that used some degree of AI assistance, but they may face increased
+scrutiny. I will refuse the contribution if I cannot reasonably review it, or if I believe
+it will compromise the quality of this software. I personally write all of my code and
+documentation, and I want to ensure this project remains primarily human-written.
+
+* Licensing
+This project is licensed under version #3 of the [[https://www.gnu.org/licenses/gpl-3.0.en.html][GNU General Public License (GPL)]]. At your
+discretion, you may also choose to use any later version. For more information, please
+see the [[file:LICENSE][LICENSE]] file.
