@@ -15,12 +15,14 @@
 
 (in-package #:arc-site)
 
-(defparameter *web-port* 1832
+(defvar *web-address* nil
+  "The address that the web server will bind to.
+If this is nil, the server will listen on all addresses.")
+
+(defvar *web-port* 1832
   "The port used by the web server.")
 
-;; TODO: Set up Slynk.
-
-(defparameter *slynk-port* 1833
+(defvar *slynk-port* 1833
   "The port used by the Slynk server.")
 
 (defvar *site-root*
@@ -43,7 +45,10 @@ This returns T if both servers start without any issues."
   (if *server*
       (error "Server is already running")
       (progn
-        (setf *server* (make-instance 'ht:easy-acceptor :port *web-port*))
+        (setf *server* (make-instance 'ht:easy-acceptor
+                                      :address *web-address*
+                                      :port *web-port*
+                                      :document-root *site-root*))
         (ht:start *server*)
 
         (slynk:create-server :port *slynk-port* :dont-close t)))
