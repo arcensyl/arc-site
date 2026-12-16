@@ -37,6 +37,10 @@ This should be the public URL that is exposed to the internet.")
   "The web server itself.
 Technically, this is just a Hunchentoot acceptor.")
 
+(defvar *server-guard* nil
+  "Boolean that indicates if we are waiting on the server.
+This is only used within `wait-for-server'.")
+
 (defun start-server ()
   "Initialize and start the web and Slynk servers.
 The web server will listen on `*web-port*', and the Slynk server on `*slynk-port*'.
@@ -44,29 +48,63 @@ The web server will listen on `*web-port*', and the Slynk server on `*slynk-port
 This returns T if both servers start without any issues."
   (if *server*
       (error "Server is already running")
-      (progn
-        (setf *server* (make-instance 'ht:easy-acceptor
-                                      :address *web-address*
-                                      :port *web-port*
-                                      :document-root *site-root*))
-        (ht:start *server*)
+      (let ((acceptor (make-instance 'ht:easy-acceptor
+                                     :address *web-address*
+                                     :port *web-port*
+                                     :document-root *site-root*)))
+        (ht:start acceptor)
 
-        (slynk:create-server :port *slynk-port* :dont-close t)))
+        (handler-case
+            (slynk:create-server :interface "127.0.0.1"
+                                 :port *slynk-port*
+                                 :dont-close t)
+          (error (err)
+            (ignore-errors (ht:stop acceptor))
+            (error err)))
+        
+        (setf *server* acceptor)))
   t)
 
 (defun stop-server ()
   "Stop the web and Slynk servers.
 
 This returns T if the server stops without any issues.
-If the server were already stopped, nil is returned instead."
+If the server is already stopped, nil is returned instead."
   (if *server*
       (progn
-        (ht:stop *server*)
-        (setf *server* nil)
-
-        (slynk:stop-server *slynk-port*)
+        (unwind-protect
+             (ht:stop *server*)
+          (setf *server* nil)
+          (setf *server-guard* nil)
+          (slynk:stop-server *slynk-port*))
         t)
       (warn "Server is already stopped")))
+
+(defun handle-shutdown (sig siginfo context)
+  "Handles shutdown signals while waiting on the server.
+Do not call this function directly."
+  (declare (ignore sig siginfo context))
+  (setf *server-guard* nil))
+
+(defun wait-for-server ()
+  "Block the current thread while the server is running.
+
+This also installs handlers for SIGINT and SIGTERM interrupts.
+If those signals are received, the server will be automatically stopped.
+
+This function should only be used in non-interactive environments."
+  (unless *server*
+    (error "Server is not running"))
+
+  (setf *server-guard* t)
+  (sb-sys:enable-interrupt sb-posix:sigint #'handle-shutdown)
+  (sb-sys:enable-interrupt sb-posix:sigterm #'handle-shutdown)
+
+  (unwind-protect
+       (loop while *server-guard*
+             do (sleep 0.5))
+    (when *server*
+      (ignore-errors (stop-server)))))
 
 (defun find-site-path (path)
   "Given a relative PATH, return the absolute path under `*site-root*'.
