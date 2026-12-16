@@ -41,11 +41,29 @@ Technically, this is just a Hunchentoot acceptor.")
   "Boolean that indicates if we are waiting on the server.
 This is only used within `wait-for-server'.")
 
+(defvar *server-init-guard* nil
+  "Boolean that indicates if the server has been initialized.")
+
+(defun init-server ()
+  "Initialize the server before it starts.
+This is a no-op if called more than once."
+  (unless *server-init-guard*
+    (setf *server-init-guard* t)
+
+    (index-blog-posts)
+    
+    (pushnew
+     (ht:create-folder-dispatcher-and-handler "/assets/"
+                                              (find-site-path "assets/"))
+     ht:*dispatch-table*)))
+
 (defun start-server ()
   "Initialize and start the web and Slynk servers.
 The web server will listen on `*web-port*', and the Slynk server on `*slynk-port*'.
 
 This returns T if both servers start without any issues."
+  (init-server)
+  
   (if *server*
       (error "Server is already running")
       (let ((acceptor (make-instance 'ht:easy-acceptor
@@ -118,7 +136,3 @@ Unlike with traditional file system paths, PATH is expected to start with a slas
               (if (str:starts-with-p "/" path) "" "/")
               path))
 
-(pushnew
- (ht:create-folder-dispatcher-and-handler "/assets/"
-                                          (find-site-path "assets/"))
- ht:*dispatch-table*)
